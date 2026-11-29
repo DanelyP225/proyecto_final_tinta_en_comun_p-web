@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "homepage": "https://danelyp225.github.io/proyecto_final_tinta_en_comun_p-web",
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
