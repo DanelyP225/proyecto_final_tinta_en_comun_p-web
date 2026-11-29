@@ -1,0 +1,47 @@
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+@keyframes maskRise {
+  0% {
+    transform: translateY(105%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.mask-rise-1 {
+  animation: maskRise 650ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.mask-rise-2 {
+  animation: maskRise 650ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+}
+
+.mask-rise-kicker {
+  animation: maskRise 600ms cubic-bezier(0.16, 1, 0.3, 1) 340ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mask-rise-1,
+  .mask-rise-2,
+  .mask-rise-kicker {
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+}
