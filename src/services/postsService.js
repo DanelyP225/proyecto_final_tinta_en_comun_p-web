@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   orderBy,
@@ -88,4 +89,17 @@ export const updatePost = async (
     categoria: categoria.trim() || 'Editorial',
     updatedAt: serverTimestamp(),
   });
+};
+
+export const deletePost = async (postId, currentUser, postAuthorUid) => {
+  if (!currentUser?.uid) {
+    throw new Error('Debes iniciar sesión para eliminar una publicación.');
+  }
+
+  if (postAuthorUid && currentUser.uid !== postAuthorUid) {
+    throw new Error('Solo el autor puede eliminar esta publicación.');
+  }
+
+  const postRef = doc(db, POSTS_COLLECTION, postId);
+  return deleteDoc(postRef);
 };

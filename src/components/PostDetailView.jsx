@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { formatPostDate, getAuthorInitials } from '../js/formatters';
-import { updatePost } from '../services/postsService';
+import { deletePost, updatePost } from '../services/postsService';
 
 export default function PostDetailView({
   post,
@@ -10,10 +10,12 @@ export default function PostDetailView({
   onBackToFeed,
 }) {
   const [isEditing, setIsEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [titulo, setTitulo] = useState('');
   const [categoria, setCategoria] = useState('Editorial');
   const [contenido, setContenido] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
 
@@ -23,6 +25,7 @@ export default function PostDetailView({
       setCategoria(post.categoria || 'Editorial');
       setContenido(post.contenido || '');
       setIsEditing(false);
+      setConfirmDelete(false);
       setErrorMsg('');
       setSavedNotice('');
     }
@@ -30,7 +33,7 @@ export default function PostDetailView({
 
   if (!post) return null;
 
-  const canEdit = Boolean(
+  const canManagePost = Boolean(
     currentUser?.uid && post.autorUid && currentUser.uid === post.autorUid
   );
 
@@ -58,6 +61,7 @@ export default function PostDetailView({
     setTitulo(post.titulo || '');
     setCategoria(post.categoria || 'Editorial');
     setContenido(post.contenido || '');
+    setConfirmDelete(false);
     setErrorMsg('');
     setSavedNotice('');
     setIsEditing(true);
@@ -112,6 +116,22 @@ export default function PostDetailView({
     }
   };
 
+  const handleConfirmDelete = async () => {
+    setErrorMsg('');
+    setDeleting(true);
+
+    try {
+      await deletePost(post.id, currentUser, post.autorUid);
+      if (onBackToFeed) {
+        onBackToFeed();
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'No se pudo eliminar la publicación.');
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  };
+
   return (
     <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-12">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -124,17 +144,66 @@ export default function PostDetailView({
           <span>Volver al muro</span>
         </button>
 
-        {canEdit && !isEditing && (
-          <button
-            type="button"
-            onClick={handleStartEdit}
-            className="inline-flex items-center gap-2 rounded-lg bg-light-secondary px-4 py-2 text-sm font-semibold text-light-on-secondary transition-colors hover:bg-naranja-brasa"
-          >
-            <span className="material-symbols-outlined text-base">edit</span>
-            <span>Editar entrada</span>
-          </button>
+        {canManagePost && !isEditing && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleStartEdit}
+              disabled={deleting}
+              className="inline-flex items-center gap-2 rounded-lg bg-light-secondary px-4 py-2 text-sm font-semibold text-light-on-secondary transition-colors hover:bg-naranja-brasa disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-base">edit</span>
+              <span>Editar entrada</span>
+            </button>
+
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg('');
+                  setConfirmDelete(true);
+                }}
+                disabled={deleting}
+                className="inline-flex items-center gap-2 rounded-lg border border-light-error/70 bg-zafiro-elevado px-4 py-2 text-sm font-semibold text-blanco-perla transition-colors hover:bg-light-error/20 disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-base">delete</span>
+                <span>Eliminar</span>
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-light-error bg-zafiro-elevado px-3 py-1.5">
+                <span className="text-xs font-medium text-blanco-perla">
+                  ¿Borrar esta entrada?
+                </span>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  disabled={deleting}
+                  className="rounded-md bg-light-error px-3 py-1 text-xs font-semibold text-blanco-perla transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  {deleting ? 'Borrando...' : 'Sí, eliminar'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={deleting}
+                  className="rounded-md border border-zafiro-borde px-2.5 py-1 text-xs font-medium text-blanco-perla/80 hover:text-blanco-perla disabled:opacity-50"
+                >
+                  No
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="mb-6 rounded-xl border border-light-error bg-light-error/10 px-4 py-3 text-sm font-medium text-blanco-perla"
+        >
+          {errorMsg}
+        </div>
+      )}
 
       {savedNotice && (
         <div
@@ -157,15 +226,6 @@ export default function PostDetailView({
                   {formatPostDate(post.createdAt)}
                 </time>
               </div>
-
-              {errorMsg && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-light-error bg-light-error/10 px-4 py-3 text-sm font-medium text-light-error"
-                >
-                  {errorMsg}
-                </div>
-              )}
 
               <div>
                 <label
